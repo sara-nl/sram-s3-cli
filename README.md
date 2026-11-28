@@ -110,6 +110,31 @@ srams3 -p org1:project1:s3admin
 
 You can also set it once with `export SRAM_PROJECT=org1:project1:s3admin`.
 
+#### Collaborations with several object store accounts
+
+A collaboration can have more than one object store account, each registered in the broker as its
+own project. Each account then has a role with the same name, and the entitlement alone does not
+say which account you mean. The target of such a role is `<id>:<role>` instead: the project's
+broker id (a UUID) and the IAM role name. For example, `org1:project1` on two accounts:
+
+```
+Choose a role:
+  Project 1 (Amsterdam)
+    1) member                    1111aaaa-1111-4111-8111-111111111111:org1-project1
+    2) project admin (s3admin)   1111aaaa-1111-4111-8111-111111111111:org1-project1-s3admin
+  Project 1 (Groningen)
+    3) member                    3333cccc-3333-4333-8333-333333333333:org1-project1
+    4) project admin (s3admin)   3333cccc-3333-4333-8333-333333333333:org1-project1-s3admin
+Role (1-4):
+```
+
+```bash
+srams3 -p 3333cccc-3333-4333-8333-333333333333:org1-project1
+```
+
+Only roles whose entitlement belongs to more than one project get this form; a group that only
+one of the accounts has keeps its entitlement as target.
+
 ### PAM weblogin
 
 To log in with SRAM PAM weblogin instead of a device code, give your SRAM username:
