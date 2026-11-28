@@ -62,7 +62,7 @@ login options:
   --pam USERNAME         Log in with SRAM PAM weblogin (for your SRAM username)
                          instead of a device code in the browser.
   --duration DURATION    Credentials valid this long instead of the broker's
-                         maximum, e.g. 15m, 1h, 1h30m (at least 15m).
+                         maximum, e.g. 15m, 1h, 1h30m (15m to 12h).
   --credential-process   Print AWS credential_process JSON to stdout.
                          Credentials are cached on disk until shortly before
                          they expire.
@@ -228,11 +228,15 @@ func runLogin(args []string) int {
 	return 0
 }
 
-// minCredentialDuration is the shortest lifetime STS hands out.
-const minCredentialDuration = 15 * time.Minute
+// Shortest and longest lifetime STS hands out. A broker may allow less than the maximum; it
+// then answers with its own limit.
+const (
+	minCredentialDuration = 15 * time.Minute
+	maxCredentialDuration = 12 * time.Hour
+)
 
-// parseCredentialDuration checks --duration: Go duration syntax, whole seconds, at least
-// 15 minutes. "" is 0 (the broker's maximum). The maximum is the broker's to check.
+// parseCredentialDuration checks --duration: Go duration syntax, whole seconds, 15m to 12h.
+// "" is 0 (the broker's maximum).
 func parseCredentialDuration(s string) (time.Duration, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
@@ -242,8 +246,8 @@ func parseCredentialDuration(s string) (time.Duration, error) {
 	if err != nil {
 		return 0, fmt.Errorf("--duration %q: not a duration; use e.g. 15m, 1h or 1h30m", s)
 	}
-	if d < minCredentialDuration {
-		return 0, fmt.Errorf("--duration %s: must be at least 15m", s)
+	if d < minCredentialDuration || d > maxCredentialDuration {
+		return 0, fmt.Errorf("--duration %s: must be between 15m and 12h", s)
 	}
 	if d%time.Second != 0 {
 		return 0, fmt.Errorf("--duration %s: must be whole seconds", s)

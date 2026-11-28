@@ -124,7 +124,7 @@ srams3 --pam jdoe
 ### Shorter-lived credentials
 
 Credentials last as long as the broker allows. For credentials that expire sooner (shared server,
-one-off job, demo), add `--duration` (at least `15m`; e.g. `1h`, `1h30m`), also with
+one-off job, demo), add `--duration` (`15m` to `12h`; e.g. `1h`, `1h30m`), also with
 `--credential-process`. There is no refresh: when they expire, log in again.
 
 ---

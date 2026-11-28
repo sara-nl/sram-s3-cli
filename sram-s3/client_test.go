@@ -358,7 +358,7 @@ func TestParseCredentialDuration(t *testing.T) {
 			t.Errorf("%q: got %v, %v; want %v", in, got, err, want)
 		}
 	}
-	for _, in := range []string{"10m", "abc", "900", "-1h", "0", "15m0.5s"} {
+	for _, in := range []string{"10m", "12h0m1s", "13h", "abc", "900", "-1h", "0", "15m0.5s"} {
 		if _, err := parseCredentialDuration(in); err == nil {
 			t.Errorf("%q accepted", in)
 		}
