@@ -4,7 +4,7 @@ All notable changes to this project. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.1.0] — 2026-11-28
 
 ### Added
 - `sram-s3 login --duration DURATION` (e.g. `15m`, `1h`, `1h30m`; at least 15 minutes):
@@ -134,7 +134,7 @@ First release.
 - Bash scripts as an alternative: device code flow and PAM weblogin flow.
 - Apache 2.0 license.
 
-[Unreleased]: https://github.com/sara-nl/sram-s3-cli/compare/v1.0.0...HEAD
+[1.1.0]: https://github.com/sara-nl/sram-s3-cli/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/sara-nl/sram-s3-cli/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/sara-nl/sram-s3-cli/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/sara-nl/sram-s3-cli/compare/v0.2.1...v0.3.0
