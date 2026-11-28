@@ -4,6 +4,14 @@ All notable changes to this project. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `sram-s3 login --duration DURATION` (e.g. `15m`, `1h`, `1h30m`; at least 15 minutes):
+  credentials valid this long instead of the broker's maximum, sent as `duration_seconds`. With
+  `--credential-process`, a cached credential is reused only if it expires within the requested
+  duration.
+
 ## [1.0.0] — 2026-11-27
 
 Needs broker 3.0.0 or later; CLI 0.x does not work against broker 3.0.0, and 1.0.0 does not work
@@ -126,6 +134,7 @@ First release.
 - Bash scripts as an alternative: device code flow and PAM weblogin flow.
 - Apache 2.0 license.
 
+[Unreleased]: https://github.com/sara-nl/sram-s3-cli/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/sara-nl/sram-s3-cli/compare/v0.3.1...v1.0.0
 [0.3.1]: https://github.com/sara-nl/sram-s3-cli/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/sara-nl/sram-s3-cli/compare/v0.2.1...v0.3.0

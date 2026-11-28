@@ -55,7 +55,7 @@ func TestCacheRoundTrip(t *testing.T) {
 	if err := writeCachedCredentials(in); err != nil {
 		t.Fatal(err)
 	}
-	got := loadCachedCredentials(testBroker, "a:members")
+	got := loadCachedCredentials(testBroker, "a:members", 0)
 	if got == nil {
 		t.Fatal("expected cache hit")
 	}
@@ -87,13 +87,13 @@ func TestCacheFilePermissions(t *testing.T) {
 func TestCacheKeyedByBrokerAndProject(t *testing.T) {
 	isolateCache(t)
 	writeTest(t, "a:members", time.Hour)
-	if loadCachedCredentials(testBroker, "b:members") != nil {
+	if loadCachedCredentials(testBroker, "b:members", 0) != nil {
 		t.Fatal("hit for other project")
 	}
-	if loadCachedCredentials(testBroker, "") != nil {
+	if loadCachedCredentials(testBroker, "", 0) != nil {
 		t.Fatal("hit for empty project")
 	}
-	if loadCachedCredentials("https://other.example", "a:members") != nil {
+	if loadCachedCredentials("https://other.example", "a:members", 0) != nil {
 		t.Fatal("hit for other broker")
 	}
 }
@@ -101,15 +101,33 @@ func TestCacheKeyedByBrokerAndProject(t *testing.T) {
 func TestCacheMissWithinGracePeriod(t *testing.T) {
 	isolateCache(t)
 	writeTest(t, "a", credCacheGracePeriod-time.Minute)
-	if loadCachedCredentials(testBroker, "a") != nil {
+	if loadCachedCredentials(testBroker, "a", 0) != nil {
 		t.Fatal("expected miss for credentials expiring within the grace period")
+	}
+}
+
+func TestCacheWithDuration(t *testing.T) {
+	isolateCache(t)
+	writeTest(t, "a", 12*time.Hour)
+	if loadCachedCredentials(testBroker, "a", time.Hour) != nil {
+		t.Fatal("--duration 1h reused a credential valid for 12 h")
+	}
+	if loadCachedCredentials(testBroker, "a", 13*time.Hour) == nil {
+		t.Fatal("--duration 13h did not reuse a credential valid for 12 h")
+	}
+	writeTest(t, "a", 30*time.Minute)
+	if loadCachedCredentials(testBroker, "a", time.Hour) == nil {
+		t.Fatal("--duration 1h did not reuse a credential valid for 30 min")
+	}
+	if loadCachedCredentials(testBroker, "a", 0) == nil {
+		t.Fatal("no --duration did not reuse a valid credential")
 	}
 }
 
 func TestCacheMissWhenExpired(t *testing.T) {
 	isolateCache(t)
 	writeTest(t, "a", -time.Hour)
-	if loadCachedCredentials(testBroker, "a") != nil {
+	if loadCachedCredentials(testBroker, "a", 0) != nil {
 		t.Fatal("expected miss for expired credentials")
 	}
 }
@@ -121,7 +139,7 @@ func TestCacheMissWithoutExpiration(t *testing.T) {
 	if err := writeCachedCredentials(c); err != nil {
 		t.Fatal(err)
 	}
-	if loadCachedCredentials(testBroker, "a") != nil {
+	if loadCachedCredentials(testBroker, "a", 0) != nil {
 		t.Fatal("expected miss without Expiration")
 	}
 }
@@ -141,7 +159,7 @@ func TestCacheCorruptFileRemoved(t *testing.T) {
 			if err := os.WriteFile(path, []byte(content), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if loadCachedCredentials(testBroker, "a") != nil {
+			if loadCachedCredentials(testBroker, "a", 0) != nil {
 				t.Fatal("expected miss")
 			}
 			if _, err := os.Stat(path); !os.IsNotExist(err) {
@@ -160,10 +178,10 @@ func TestClearCachedCredentials(t *testing.T) {
 	if err != nil || !removed {
 		t.Fatalf("clear a: removed=%v err=%v", removed, err)
 	}
-	if loadCachedCredentials(testBroker, "a") != nil {
+	if loadCachedCredentials(testBroker, "a", 0) != nil {
 		t.Fatal("a still cached")
 	}
-	if loadCachedCredentials(testBroker, "b") == nil {
+	if loadCachedCredentials(testBroker, "b", 0) == nil {
 		t.Fatal("b removed too")
 	}
 	removed, err = clearCachedCredentials(testBroker, "a")
@@ -250,7 +268,7 @@ func TestCachedCredentialProcessOutputUnchanged(t *testing.T) {
 	// is the credential_process format only.
 	isolateCache(t)
 	writeTest(t, "a", time.Hour)
-	got := loadCachedCredentials(testBroker, "a")
+	got := loadCachedCredentials(testBroker, "a", 0)
 	var buf bytes.Buffer
 	if err := printCredentialProcess(&buf, got.credentialProcessOutput); err != nil {
 		t.Fatal(err)

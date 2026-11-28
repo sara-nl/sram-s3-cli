@@ -61,6 +61,8 @@ login options:
                          when you have several.
   --pam USERNAME         Log in with SRAM PAM weblogin (for your SRAM username)
                          instead of a device code in the browser.
+  --duration DURATION    Credentials valid this long instead of the broker's
+                         maximum, e.g. 15m, 1h, 1h30m (at least 15m).
   --credential-process   Print AWS credential_process JSON to stdout.
                          Credentials are cached on disk until shortly before
                          they expire.
@@ -79,6 +81,7 @@ Examples:
   eval "$(sram-s3 login)"
   eval "$(sram-s3 login -p org1:project1:s3admin)"
   eval "$(sram-s3 login --pam jdoe)"
+  eval "$(sram-s3 login --duration 1h)"
   aws s3 ls
   sram-s3 status
   sram-s3 logout
@@ -92,6 +95,7 @@ func runLogin(args []string) int {
 		broker            string
 		project           string
 		pamUser           string
+		durationFlag      string
 		debug             bool
 		credentialProcess bool
 	)
@@ -100,6 +104,7 @@ func runLogin(args []string) int {
 	fs.StringVar(&project, "p", "", "target")
 	fs.StringVar(&project, "project", "", "target")
 	fs.StringVar(&pamUser, "pam", "", "SRAM username for PAM weblogin")
+	fs.StringVar(&durationFlag, "duration", "", "credential lifetime")
 	fs.BoolVar(&debug, "d", false, "debug")
 	fs.BoolVar(&debug, "debug", false, "debug")
 	fs.BoolVar(&credentialProcess, "credential-process", false, "print AWS credential_process JSON")
@@ -115,16 +120,21 @@ func runLogin(args []string) int {
 	broker = resolveBroker(broker)
 	project = firstNonEmpty(project, os.Getenv("SRAM_PROJECT"))
 	pamUser = strings.TrimSpace(pamUser)
+	duration, err := parseCredentialDuration(durationFlag)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "ERROR: %v\n", err)
+		return 2
+	}
 	if broker == "" {
 		fmt.Fprintln(os.Stderr, "ERROR: missing broker URL (-b / --broker or SRAM_BROKER_URL)")
 		return 1
 	}
 	if debug {
-		fmt.Fprintf(os.Stderr, "DEBUG: broker=%s target=%q pam=%q\n", broker, project, pamUser)
+		fmt.Fprintf(os.Stderr, "DEBUG: broker=%s target=%q pam=%q duration=%s\n", broker, project, pamUser, duration)
 	}
 
 	if credentialProcess && project != "" {
-		if cached := loadCachedCredentials(broker, project); cached != nil {
+		if cached := loadCachedCredentials(broker, project, duration); cached != nil {
 			if debug {
 				fmt.Fprintf(os.Stderr, "DEBUG: using cached credentials (expire %s)\n", cached.Expiration)
 			}
@@ -134,6 +144,7 @@ func runLogin(args []string) int {
 
 	client := NewBrokerClient(broker)
 	client.Progress = os.Stderr
+	client.DurationSeconds = int(duration / time.Second)
 	if debug {
 		client.Debug = os.Stderr
 	}
@@ -215,6 +226,29 @@ func runLogin(args []string) int {
 	fmt.Fprintf(os.Stderr, "Credentials for %s, valid until %s.\n", resp.Target, resp.Credentials.Expiration)
 	printExports(os.Stdout, resp)
 	return 0
+}
+
+// minCredentialDuration is the shortest lifetime STS hands out.
+const minCredentialDuration = 15 * time.Minute
+
+// parseCredentialDuration checks --duration: Go duration syntax, whole seconds, at least
+// 15 minutes. "" is 0 (the broker's maximum). The maximum is the broker's to check.
+func parseCredentialDuration(s string) (time.Duration, error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, nil
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("--duration %q: not a duration; use e.g. 15m, 1h or 1h30m", s)
+	}
+	if d < minCredentialDuration {
+		return 0, fmt.Errorf("--duration %s: must be at least 15m", s)
+	}
+	if d%time.Second != 0 {
+		return 0, fmt.Errorf("--duration %s: must be whole seconds", s)
+	}
+	return d, nil
 }
 
 func fail(err error) int {

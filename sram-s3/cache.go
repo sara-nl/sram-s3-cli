@@ -71,8 +71,10 @@ func readCacheFile(path string) (*cacheEntry, error) {
 }
 
 // loadCachedCredentials returns the cached credentials for broker + target unless they
-// expire within the grace period. Invalid files are removed.
-func loadCachedCredentials(broker, target string) *cacheEntry {
+// expire within the grace period. With maxLifetime > 0 (login --duration), they must also
+// expire within maxLifetime from now, so a shorter duration never gets a longer-lived
+// cached credential. Invalid files are removed.
+func loadCachedCredentials(broker, target string, maxLifetime time.Duration) *cacheEntry {
 	path, err := credCachePath(broker, target)
 	if err != nil {
 		return nil
@@ -84,7 +86,9 @@ func loadCachedCredentials(broker, target string) *cacheEntry {
 		}
 		return nil
 	}
-	if exp, _ := e.expiration(); time.Until(exp) < credCacheGracePeriod {
+	exp, _ := e.expiration()
+	left := time.Until(exp)
+	if left < credCacheGracePeriod || (maxLifetime > 0 && left > maxLifetime) {
 		return nil
 	}
 	return e

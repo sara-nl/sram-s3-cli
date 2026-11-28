@@ -22,6 +22,9 @@ type BrokerClient struct {
 	Debug io.Writer
 	// Progress receives the "waiting for sign-in" lines of a device login when non-nil.
 	Progress io.Writer
+	// DurationSeconds, when > 0, asks for credentials valid this long (login --duration);
+	// 0 leaves the lifetime to the broker (its maximum).
+	DurationSeconds int
 
 	sleep func(time.Duration) // time.Sleep; replaced in tests
 	now   func() time.Time    // time.Now; replaced in tests
@@ -127,12 +130,14 @@ type chooseFunc func(targets []target, wanted string) (string, error)
 //   - choose: choose picks a role, then the login_session is redeemed for it;
 //   - ok: the credentials.
 //
+// Every request carries duration_seconds when DurationSeconds is set.
+//
 // The proof is sent without a target: a target the user does not hold gets a bare 403,
 // while the choose answer lets us show the user's roles instead. A wanted target is
 // matched against that list by choose; when the user holds a single role (ok at once),
 // it must be that role.
 func (c *BrokerClient) Credentials(proof map[string]string, wanted string, deadline time.Time, choose chooseFunc) (*credentialsResponse, error) {
-	body := proof
+	body := c.credentialsBody(proof)
 	chose := false
 	for polls := 1; ; polls++ {
 		var resp credentialsResponse
@@ -169,11 +174,24 @@ func (c *BrokerClient) Credentials(proof map[string]string, wanted string, deadl
 				return nil, err
 			}
 			chose = true
-			body = map[string]string{"login_session": resp.LoginSession, "target": t}
+			body = c.credentialsBody(map[string]string{"login_session": resp.LoginSession, "target": t})
 		default:
 			return nil, fmt.Errorf("POST /cli/v1/credentials: unknown status %q", resp.Status)
 		}
 	}
+}
+
+// credentialsBody is a /cli/v1/credentials request: the given fields, plus
+// duration_seconds when set.
+func (c *BrokerClient) credentialsBody(fields map[string]string) map[string]any {
+	body := make(map[string]any, len(fields)+1)
+	for k, v := range fields {
+		body[k] = v
+	}
+	if c.DurationSeconds > 0 {
+		body["duration_seconds"] = c.DurationSeconds
+	}
+	return body
 }
 
 // post sends a JSON POST (no body when payload is nil) and decodes a 2xx answer into out.

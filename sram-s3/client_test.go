@@ -46,8 +46,25 @@ func (fb *fakeBroker) serve(w http.ResponseWriter, r *http.Request) {
 	raw, _ := io.ReadAll(r.Body)
 	var body map[string]string
 	if len(raw) > 0 {
-		if err := json.Unmarshal(raw, &body); err != nil {
-			fb.t.Errorf("request body not a JSON object of strings: %s", raw)
+		// Values are recorded as strings; duration_seconds must be a JSON number.
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &fields); err != nil {
+			fb.t.Errorf("request body not a JSON object: %s", raw)
+		}
+		body = make(map[string]string, len(fields))
+		for k, v := range fields {
+			var str string
+			if k == "duration_seconds" {
+				var n int
+				if err := json.Unmarshal(v, &n); err != nil {
+					fb.t.Errorf("duration_seconds not an integer: %s", v)
+				}
+				body[k] = string(v)
+			} else if err := json.Unmarshal(v, &str); err != nil {
+				fb.t.Errorf("field %s not a string: %s", k, v)
+			} else {
+				body[k] = str
+			}
 		}
 		if ct := r.Header.Get("Content-Type"); ct != "application/json" {
 			fb.t.Errorf("Content-Type %q", ct)
@@ -303,5 +320,47 @@ func TestDebugRedactsSecrets(t *testing.T) {
 	}
 	if strings.Contains(s, "SEC") || strings.Contains(s, "TOK") || !strings.Contains(s, `"<redacted>"`) {
 		t.Fatalf("secret in debug output %q", s)
+	}
+}
+
+func TestDurationSentOnEveryCredentialsRequest(t *testing.T) {
+	fb, c, _ := newFakeBroker(t, fakeReply{body: chooseReply}, fakeReply{body: okReply})
+	c.DurationSeconds = 3600
+	choose := func([]target, string) (string, error) { return "surf:demo:s3admin", nil }
+	if _, err := c.Credentials(deviceProof, "", farDeadline(), choose); err != nil {
+		t.Fatal(err)
+	}
+	want := []map[string]string{
+		{"device_code": "DC", "duration_seconds": "3600"},
+		{"login_session": "LS", "target": "surf:demo:s3admin", "duration_seconds": "3600"},
+	}
+	if !reflect.DeepEqual(fb.bodies, want) {
+		t.Fatalf("bodies %v", fb.bodies)
+	}
+}
+
+func TestDurationNotSentByDefault(t *testing.T) {
+	fb, c, _ := newFakeBroker(t, fakeReply{body: okReply})
+	if _, err := c.Credentials(deviceProof, "", farDeadline(), noChoice(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := fb.bodies[0]["duration_seconds"]; ok {
+		t.Fatalf("duration_seconds sent without --duration: %v", fb.bodies[0])
+	}
+}
+
+func TestParseCredentialDuration(t *testing.T) {
+	for in, want := range map[string]time.Duration{
+		"": 0, "15m": 15 * time.Minute, "1h": time.Hour, "1h30m": 90 * time.Minute, "90m": 90 * time.Minute, "12h": 12 * time.Hour,
+	} {
+		got, err := parseCredentialDuration(in)
+		if err != nil || got != want {
+			t.Errorf("%q: got %v, %v; want %v", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"10m", "abc", "900", "-1h", "0", "15m0.5s"} {
+		if _, err := parseCredentialDuration(in); err == nil {
+			t.Errorf("%q accepted", in)
+		}
 	}
 }
