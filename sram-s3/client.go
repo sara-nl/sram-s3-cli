@@ -75,7 +75,7 @@ type credentialsResponse struct {
 	Targets      []target        `json:"targets"`
 }
 
-// target is one role the user may choose; Target is what -p takes.
+// target is one role the user may choose; Target is what -t takes.
 type target struct {
 	Target      string `json:"target"`
 	Project     string `json:"project"`
@@ -120,7 +120,7 @@ func (c *BrokerClient) StartPAMLogin(userID string) (*pamLogin, error) {
 	return &out, nil
 }
 
-// chooseFunc picks one of the user's roles; wanted is the -p target ("" if none).
+// chooseFunc picks one of the user's roles; wanted is the -t target ("" if none).
 type chooseFunc func(targets []target, wanted string) (string, error)
 
 // Credentials finishes a login: it posts the proof ({device_code} or {pam_session, pin})

@@ -98,7 +98,7 @@ func TestChooseTargetWanted(t *testing.T) {
 func TestChooseTargetNoTerminal(t *testing.T) {
 	var msg bytes.Buffer
 	_, err := chooseTarget(testTargets, "", nil, &msg)
-	if err == nil || !strings.Contains(err.Error(), "re-run with -p <target>") {
+	if err == nil || !strings.Contains(err.Error(), "re-run with -t <target>") {
 		t.Fatalf("err = %v", err)
 	}
 	if msg.String() != "Your roles:\n"+testRoleList {

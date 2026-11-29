@@ -48,16 +48,16 @@ func printUsage(w io.Writer) {
 
 Usage:
   sram-s3 login [options]
-  sram-s3 status [-p TARGET]
-  sram-s3 logout [-b URL] [-p TARGET]
+  sram-s3 status [-t TARGET]
+  sram-s3 logout [-b URL] [-t TARGET]
   sram-s3 version
   sram-s3 help
 
 login options:
   -b, --broker URL       Broker base URL (or env SRAM_BROKER_URL)
-  -p, --project TARGET   The role's target: its SRAM entitlement (e.g.
+  -t, --target TARGET    The role's target: its SRAM entitlement (e.g.
                          org1:project1:s3admin), or <id>:<role> as listed
-                         (or env SRAM_PROJECT). Without it, you choose a role
+                         (or env SRAM_TARGET). Without it, you choose a role
                          when you have several.
   --pam USERNAME         Log in with SRAM PAM weblogin (for your SRAM username)
                          instead of a device code in the browser.
@@ -75,11 +75,11 @@ status shows the cached --credential-process credentials per target, with a
 ready-to-paste ~/.aws/config profile.
 
 logout removes cached --credential-process credentials: all of them, or only
-those for -p TARGET. Issued credentials stay valid until they expire.
+those for -t TARGET. Issued credentials stay valid until they expire.
 
 Examples:
   eval "$(sram-s3 login)"
-  eval "$(sram-s3 login -p org1:project1:s3admin)"
+  eval "$(sram-s3 login -t org1:project1:s3admin)"
   eval "$(sram-s3 login --pam jdoe)"
   eval "$(sram-s3 login --duration 1h)"
   aws s3 ls
@@ -93,7 +93,7 @@ func runLogin(args []string) int {
 	fs.SetOutput(io.Discard)
 	var (
 		broker            string
-		project           string
+		target            string
 		pamUser           string
 		durationFlag      string
 		debug             bool
@@ -101,8 +101,8 @@ func runLogin(args []string) int {
 	)
 	fs.StringVar(&broker, "b", "", "broker URL")
 	fs.StringVar(&broker, "broker", "", "broker URL")
-	fs.StringVar(&project, "p", "", "target")
-	fs.StringVar(&project, "project", "", "target")
+	fs.StringVar(&target, "t", "", "target")
+	fs.StringVar(&target, "target", "", "target")
 	fs.StringVar(&pamUser, "pam", "", "SRAM username for PAM weblogin")
 	fs.StringVar(&durationFlag, "duration", "", "credential lifetime")
 	fs.BoolVar(&debug, "d", false, "debug")
@@ -118,7 +118,7 @@ func runLogin(args []string) int {
 	}
 
 	broker = resolveBroker(broker)
-	project = firstNonEmpty(project, os.Getenv("SRAM_PROJECT"))
+	target = firstNonEmpty(target, os.Getenv("SRAM_TARGET"))
 	pamUser = strings.TrimSpace(pamUser)
 	duration, err := parseCredentialDuration(durationFlag)
 	if err != nil {
@@ -130,11 +130,11 @@ func runLogin(args []string) int {
 		return 1
 	}
 	if debug {
-		fmt.Fprintf(os.Stderr, "DEBUG: broker=%s target=%q pam=%q duration=%s\n", broker, project, pamUser, duration)
+		fmt.Fprintf(os.Stderr, "DEBUG: broker=%s target=%q pam=%q duration=%s\n", broker, target, pamUser, duration)
 	}
 
-	if credentialProcess && project != "" {
-		if cached := loadCachedCredentials(broker, project, duration); cached != nil {
+	if credentialProcess && target != "" {
+		if cached := loadCachedCredentials(broker, target, duration); cached != nil {
 			if debug {
 				fmt.Fprintf(os.Stderr, "DEBUG: using cached credentials (expire %s)\n", cached.Expiration)
 			}
@@ -186,15 +186,7 @@ func runLogin(args []string) int {
 		deadline = time.Now().Add(time.Duration(dev.ExpiresIn) * time.Second)
 	}
 
-	choose := func(targets []target, wanted string) (string, error) {
-		tty, err := openTTY()
-		if err != nil {
-			return chooseTarget(targets, wanted, nil, os.Stderr)
-		}
-		defer tty.Close()
-		return chooseTarget(targets, wanted, tty, os.Stderr)
-	}
-	resp, err := client.Credentials(proof, project, deadline, choose)
+	resp, err := client.Credentials(proof, target, deadline, chooseOnTTY)
 	if err != nil {
 		return fail(err)
 	}
@@ -205,7 +197,7 @@ func runLogin(args []string) int {
 
 	if credentialProcess {
 		out := credentialProcessFrom(resp.Credentials)
-		// Cached under the final target. If the user had to choose (no -p, or a -p
+		// Cached under the final target. If the user had to choose (no -t, or a -t
 		// matching none of the roles), the requested key is deliberately not cached:
 		// reusing it would silently skip the choice next time.
 		if err := writeCachedCredentials(&cacheEntry{
@@ -217,8 +209,8 @@ func runLogin(args []string) int {
 		}); err != nil && debug {
 			fmt.Fprintf(os.Stderr, "DEBUG: cache not written: %v\n", err)
 		}
-		if resp.Target != project {
-			fmt.Fprintf(os.Stderr, "Tip: add -p %s to the credential_process command to reuse cached credentials; see `sram-s3 status` for the profile.\n", resp.Target)
+		if resp.Target != target {
+			fmt.Fprintf(os.Stderr, "Tip: add -t %s to the credential_process command to reuse cached credentials; see `sram-s3 status` for the profile.\n", resp.Target)
 		}
 		return finish(printCredentialProcess(os.Stdout, out))
 	}
@@ -295,4 +287,14 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+// chooseOnTTY picks a role on the terminal, or lists the roles on stderr without one.
+func chooseOnTTY(targets []target, wanted string) (string, error) {
+	tty, err := openTTY()
+	if err != nil {
+		return chooseTarget(targets, wanted, nil, os.Stderr)
+	}
+	defer tty.Close()
+	return chooseTarget(targets, wanted, tty, os.Stderr)
 }

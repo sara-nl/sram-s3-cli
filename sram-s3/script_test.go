@@ -84,7 +84,7 @@ func TestScriptTargetGiven(t *testing.T) {
 		fakeReply{body: `{"status":"pending","interval":1}`},
 		fakeReply{body: chooseReply},
 		fakeReply{body: okReply})
-	stdout, stderr, code := runScript(t, c, "-p", "surf:demo:s3admin")
+	stdout, stderr, code := runScript(t, c, "-t", "surf:demo:s3admin")
 	if code != 0 {
 		t.Fatalf("exit %d, stderr:\n%s", code, stderr)
 	}
@@ -110,14 +110,14 @@ func TestScriptRolesWithoutTerminal(t *testing.T) {
 	if code != 1 || stdout != "" {
 		t.Fatalf("exit %d, stdout %q", code, stdout)
 	}
-	if !strings.Contains(stderr, binaryRoles(t, chooseReply)+"ERROR: several roles: re-run with -p <target>\n") {
+	if !strings.Contains(stderr, binaryRoles(t, chooseReply)+"ERROR: several roles: re-run with -t <target>\n") {
 		t.Fatalf("stderr:\n%s\nwant the binary's role list:\n%s", stderr, binaryRoles(t, chooseReply))
 	}
 }
 
 func TestScriptTargetNotHeld(t *testing.T) {
 	_, c, _ := newFakeBroker(t, fakeReply{body: deviceReply}, fakeReply{body: chooseReply})
-	_, stderr, code := runScript(t, c, "-p", "surf:other")
+	_, stderr, code := runScript(t, c, "-t", "surf:other")
 	if code != 1 || !strings.Contains(stderr, "You have no role for target \"surf:other\".\n"+binaryRoles(t, chooseReply)) {
 		t.Fatalf("exit %d, stderr:\n%s", code, stderr)
 	}
@@ -125,7 +125,7 @@ func TestScriptTargetNotHeld(t *testing.T) {
 
 func TestScriptTargetNotTheOnlyRole(t *testing.T) {
 	_, c, _ := newFakeBroker(t, fakeReply{body: deviceReply}, fakeReply{body: okReply})
-	stdout, stderr, code := runScript(t, c, "-p", "surf:other")
+	stdout, stderr, code := runScript(t, c, "-t", "surf:other")
 	if code != 1 || stdout != "" || !strings.Contains(stderr, "your only role is surf:demo:s3admin") {
 		t.Fatalf("exit %d, stdout %q, stderr:\n%s", code, stdout, stderr)
 	}

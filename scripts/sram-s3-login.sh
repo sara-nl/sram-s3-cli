@@ -3,7 +3,7 @@
 # as shell export lines: the bash alternative to the sram-s3 binary. Needs bash, curl, jq.
 #
 #   eval "$(scripts/sram-s3-login.sh)"                          # device code, in the browser
-#   eval "$(scripts/sram-s3-login.sh -p org1:project1:s3admin)"  # a given role
+#   eval "$(scripts/sram-s3-login.sh -t org1:project1:s3admin)"  # a given role
 #   eval "$(scripts/sram-s3-login.sh -u <SRAM username>)"       # SRAM PAM weblogin
 #
 # stdout carries only the export lines; every message goes to stderr.
@@ -11,11 +11,11 @@ set -euo pipefail
 
 usage() {
   cat >&2 <<'EOF'
-Usage: sram-s3-login.sh [-b URL] [-p TARGET] [-u SRAM_USERNAME] [-d]
+Usage: sram-s3-login.sh [-b URL] [-t TARGET] [-u SRAM_USERNAME] [-d]
 
   -b URL            broker base URL (or env SRAM_BROKER_URL)
-  -p TARGET         the role's target: its SRAM entitlement (e.g. org1:project1:s3admin),
-                    or <id>:<role> as listed (or env SRAM_PROJECT)
+  -t TARGET         the role's target: its SRAM entitlement (e.g. org1:project1:s3admin),
+                    or <id>:<role> as listed (or env SRAM_TARGET)
   -u SRAM_USERNAME  log in with SRAM PAM weblogin instead of a device code
   -d                debug: the raw broker responses on stderr (secrets redacted)
 
@@ -26,13 +26,13 @@ EOF
 die() { echo "ERROR: $*" >&2; exit 1; }
 
 broker=${SRAM_BROKER_URL:-}
-wanted=${SRAM_PROJECT:-}
+wanted=${SRAM_TARGET:-}
 pam_user=""
 debug=0
-while getopts ":b:p:u:dh" opt; do
+while getopts ":b:t:u:dh" opt; do
   case $opt in
     b) broker=$OPTARG ;;
-    p) wanted=$OPTARG ;;
+    t) wanted=$OPTARG ;;
     u) pam_user=$OPTARG ;;
     d) debug=1 ;;
     h) usage; exit 0 ;;
@@ -80,7 +80,7 @@ print_roles() {
   done
 }
 
-# choose: set $chosen to the -p target if the user holds it, else let the user pick.
+# choose: set $chosen to the -t target if the user holds it, else let the user pick.
 choose() {
   local i pick n=${#t_target[@]}
   if [ -n "$wanted" ]; then
@@ -89,7 +89,7 @@ choose() {
   fi
   if ! (: </dev/tty) 2>/dev/null; then
     { echo "Your roles:"; print_roles; } >&2
-    die "several roles: re-run with -p <target>"
+    die "several roles: re-run with -t <target>"
   fi
   { echo "Choose a role:"; print_roles; } >/dev/tty
   for _ in 1 2 3 4 5 6 7 8 9 10; do

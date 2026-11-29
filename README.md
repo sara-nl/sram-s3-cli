@@ -101,14 +101,14 @@ Role (1-6):
 - **group &lt;name&gt;**: members of another SRAM group of the collaboration that has its own role.
 
 The last column is the role's **target**: its SRAM entitlement (`org1:project1:s3admin`), or
-`<id>:<role>` when your collaboration has several object store accounts. Pass it with `-p` to
+`<id>:<role>` when your collaboration has several object store accounts. Pass it with `-t` to
 skip the list:
 
 ```bash
-srams3 -p org1:project1:s3admin
+srams3 -t org1:project1:s3admin
 ```
 
-You can also set it once with `export SRAM_PROJECT=org1:project1:s3admin`.
+You can also set it once with `export SRAM_TARGET=org1:project1:s3admin`.
 
 #### Collaborations with several object store accounts
 
@@ -129,7 +129,7 @@ Role (1-4):
 ```
 
 ```bash
-srams3 -p 3333cccc-3333-4333-8333-333333333333:org1-project1
+srams3 -t 3333cccc-3333-4333-8333-333333333333:org1-project1
 ```
 
 Only roles whose entitlement belongs to more than one project get this form; a group that only
@@ -162,7 +162,7 @@ one-off job, demo), add `--duration` (`15m` to `12h`; e.g. `1h`, `1h30m`), also 
 Log in once for the role you want, then let `sram-s3 status` print the profile:
 
 ```bash
-sram-s3 login --credential-process -p org1:project1:s3admin > /dev/null
+sram-s3 login --credential-process -t org1:project1:s3admin > /dev/null
 sram-s3 status
 ```
 
@@ -170,7 +170,7 @@ sram-s3 status
 org1:project1:s3admin   valid until 14:32 (47 min)   https://sram-s3.production.sdp.surf.nl
 
 [profile org1-project1-s3admin]
-credential_process = /home/you/.local/bin/sram-s3 login --credential-process -p org1:project1:s3admin
+credential_process = /home/you/.local/bin/sram-s3 login --credential-process -t org1:project1:s3admin
 endpoint_url = https://objectstore.surf.nl
 region = default
 ```
@@ -183,19 +183,19 @@ aws --profile org1-project1-s3admin s3 ls
 
 The profile has the absolute path to `sram-s3` (tools started from an IDE often do not see your
 shell's `PATH`), the exact target, and the endpoint and region from the broker. Add one profile
-per role. `sram-s3 status -p TARGET` shows one role; expired entries are listed too, as their
+per role. `sram-s3 status -t TARGET` shows one role; expired entries are listed too, as their
 profile stays valid (the next AWS command simply logs in again).
 
 `sram-s3` caches the credentials on disk (`~/Library/Caches/sram-s3/` on macOS,
 `~/.cache/sram-s3/` on Linux, readable only by you) and reuses them until 5 minutes before they
-expire, so the browser opens only when a new login is needed. The cache needs `-p`: without it,
+expire, so the browser opens only when a new login is needed. The cache needs `-t`: without it,
 you choose a role at every login.
 
 To remove cached credentials (after a role change, or on a shared machine):
 
 ```bash
 sram-s3 logout                              # all cached credentials
-sram-s3 logout -p org1:project1:s3admin    # one role
+sram-s3 logout -t org1:project1:s3admin    # one role
 ```
 
 `logout` only deletes the local copy; issued credentials stay valid until they expire.
@@ -209,12 +209,12 @@ sram-s3 logout -p org1:project1:s3admin    # one role
 
 ```bash
 eval "$(scripts/sram-s3-login.sh)"                          # device code, in the browser
-eval "$(scripts/sram-s3-login.sh -p org1:project1:s3admin)"
+eval "$(scripts/sram-s3-login.sh -t org1:project1:s3admin)"
 eval "$(scripts/sram-s3-login.sh -u jdoe)"                  # PAM weblogin
 ```
 
-Options: `-b URL` (broker), `-p TARGET`, `-u SRAM_USERNAME` (PAM), `-d` (debug). It reads
-`SRAM_BROKER_URL` and `SRAM_PROJECT`; there is no built-in broker URL, so set one of them or
+Options: `-b URL` (broker), `-t TARGET`, `-u SRAM_USERNAME` (PAM), `-d` (debug). It reads
+`SRAM_BROKER_URL` and `SRAM_TARGET`; there is no built-in broker URL, so set one of them or
 pass `-b`. There is no credential cache or `credential_process` mode: use the binary for that.
 
 ---
@@ -224,7 +224,7 @@ pass `-b`. There is no credential cache or `credential_process` mode: use the bi
 | Message | What to do |
 |---------|------------|
 | `Your SRAM entitlements give you no role on any project of this broker (HTTP 403 …)` | Your SRAM account has no role on a project of this broker. |
-| `You have no role for target "…"` followed by your roles | The `-p` target (or `SRAM_PROJECT`) is not one of your roles. Use a target from the list. |
+| `You have no role for target "…"` followed by your roles | The `-t` target (or `SRAM_TARGET`) is not one of your roles. Use a target from the list. |
 | `the login expired before sign-in was completed` or `login_session expired or already used` | Run the login again. |
 | `PAM weblogin is not enabled on this broker; use the device login (HTTP 404 …)` | Log in without `--pam`. |
 
@@ -237,7 +237,7 @@ pass `-b`. There is no credential cache or `credential_process` mode: use the bi
 | Setting | Flag | Environment | Default |
 |---------|------|-------------|---------|
 | Broker URL | `-b`, `--broker` | `SRAM_BROKER_URL` | the production broker, built into released binaries |
-| Role (target) | `-p`, `--project` | `SRAM_PROJECT` | choose from the list when you hold several roles |
+| Role (target) | `-t`, `--target` | `SRAM_TARGET` | choose from the list when you hold several roles |
 
 A binary built with plain `go build` has no broker URL built in: set `SRAM_BROKER_URL` or pass
 `-b`.

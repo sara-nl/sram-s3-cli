@@ -1,7 +1,7 @@
 package main
 
 // The role list: grouped by project, the names users know from SRAM, and the target to
-// pass to -p. The choice is read from the terminal (/dev/tty), never from stdin.
+// pass to -t. The choice is read from the terminal (/dev/tty), never from stdin.
 
 import (
 	"bufio"
@@ -51,7 +51,7 @@ func printRoles(w io.Writer, targets []target) {
 
 // chooseTarget returns the role to use: wanted when the user holds it, otherwise the one
 // the user picks from the list on tty. Without a terminal (tty nil) the list goes to msg
-// and the user is asked to re-run with -p. Messages go to msg (stderr).
+// and the user is asked to re-run with -t. Messages go to msg (stderr).
 func chooseTarget(targets []target, wanted string, tty io.ReadWriter, msg io.Writer) (string, error) {
 	if wanted != "" {
 		for _, t := range targets {
@@ -64,7 +64,7 @@ func chooseTarget(targets []target, wanted string, tty io.ReadWriter, msg io.Wri
 	if tty == nil {
 		fmt.Fprintln(msg, "Your roles:")
 		printRoles(msg, targets)
-		return "", errors.New("several roles: re-run with -p <target>")
+		return "", errors.New("several roles: re-run with -t <target>")
 	}
 	fmt.Fprintln(tty, "Choose a role:")
 	printRoles(tty, targets)

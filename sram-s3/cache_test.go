@@ -302,21 +302,21 @@ func TestStatus(t *testing.T) {
 	want := `org1:project1:s3admin   valid until 14:32 (47 min)                          https://sram-s3.production.sdp.surf.nl
 
 [profile org1-project1-s3admin]
-credential_process = /home/you/.local/bin/sram-s3 login --credential-process -p org1:project1:s3admin
+credential_process = /home/you/.local/bin/sram-s3 login --credential-process -t org1:project1:s3admin
 endpoint_url = https://objectstore.example.org
 region = us-east-1
 
 org1:project1           expired 11:05                                       https://sram-s3.production.sdp.surf.nl
 
 [profile org1-project1]
-credential_process = /home/you/.local/bin/sram-s3 login --credential-process -p org1:project1
+credential_process = /home/you/.local/bin/sram-s3 login --credential-process -t org1:project1
 endpoint_url = https://objectstore.example.org
 region = us-east-1
 
 surf:play_x             valid until 13:48 (3 min, next use logs in again)   https://sram-s3.playground.sdp.surf.nl
 
 [profile surf-play-x]
-credential_process = /home/you/.local/bin/sram-s3 login --credential-process -b https://sram-s3.playground.sdp.surf.nl -p surf:play_x
+credential_process = /home/you/.local/bin/sram-s3 login --credential-process -b https://sram-s3.playground.sdp.surf.nl -t surf:play_x
 endpoint_url = https://objectstore.example.org
 region = us-east-1
 `
@@ -327,7 +327,7 @@ region = us-east-1
 	buf.Reset()
 	printStatus(&buf, entries, "org1:project1", "/x/sram-s3", now)
 	if !strings.HasPrefix(buf.String(), "org1:project1   expired 11:05") || strings.Contains(buf.String(), "s3admin") {
-		t.Fatalf("-p: got:\n%s", buf.String())
+		t.Fatalf("-t: got:\n%s", buf.String())
 	}
 
 	buf.Reset()

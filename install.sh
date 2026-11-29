@@ -129,4 +129,4 @@ echo "Done. Open a new terminal${rc_file:+ (or run: source ${rc_file})}, then lo
 echo "  srams3"
 echo ""
 echo "For ~/.aws/config, use the absolute path:"
-echo "  credential_process = ${INSTALL_DIR}/sram-s3 login --credential-process -p <target>"
+echo "  credential_process = ${INSTALL_DIR}/sram-s3 login --credential-process -t <target>"

@@ -209,8 +209,8 @@ func runLogout(args []string) int {
 	var broker, target string
 	fs.StringVar(&broker, "b", "", "broker URL")
 	fs.StringVar(&broker, "broker", "", "broker URL")
-	fs.StringVar(&target, "p", "", "target")
-	fs.StringVar(&target, "project", "", "target")
+	fs.StringVar(&target, "t", "", "target")
+	fs.StringVar(&target, "target", "", "target")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
@@ -255,8 +255,8 @@ func runStatus(args []string) int {
 	fs := flag.NewFlagSet("status", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	var target string
-	fs.StringVar(&target, "p", "", "target")
-	fs.StringVar(&target, "project", "", "target")
+	fs.StringVar(&target, "t", "", "target")
+	fs.StringVar(&target, "target", "", "target")
 	if err := fs.Parse(args); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 2
@@ -283,7 +283,7 @@ func printStatus(w io.Writer, entries []*cacheEntry, onlyTarget, exe string, now
 		if onlyTarget != "" {
 			fmt.Fprintf(w, "No cached credentials for %s.\n", onlyTarget)
 		} else {
-			fmt.Fprintln(w, "No cached credentials. Log in once with `sram-s3 login --credential-process -p <target>`.")
+			fmt.Fprintln(w, "No cached credentials. Log in once with `sram-s3 login --credential-process -t <target>`.")
 		}
 		return
 	}
@@ -351,7 +351,7 @@ func profileBlock(e *cacheEntry, exe string) string {
 	if e.Broker != strings.TrimRight(defaultBrokerURL, "/") {
 		cmd += " -b " + e.Broker
 	}
-	cmd += " -p " + e.Target
+	cmd += " -t " + e.Target
 	return fmt.Sprintf("[profile %s]\ncredential_process = %s\nendpoint_url = %s\nregion = %s\n",
 		profileName(e.Target), cmd, e.EndpointURL, e.Region)
 }

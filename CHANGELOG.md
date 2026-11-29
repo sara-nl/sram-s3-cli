@@ -4,6 +4,13 @@ All notable changes to this project. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — unreleased
+
+### Changed
+- The role's target is given with `-t`, `--target` and `SRAM_TARGET` (was `-p`, `--project` and
+  `SRAM_PROJECT`), in `login`, `status`, `logout` and `scripts/sram-s3-login.sh`. Update
+  `credential_process` lines in `~/.aws/config`: `sram-s3 status` prints the new profile.
+
 ## [1.1.1] — 2026-11-28
 
 ### Changed
