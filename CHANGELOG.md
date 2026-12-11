@@ -4,6 +4,12 @@ All notable changes to this project. Format based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] — unreleased
+
+### Added
+- `sram-s3 update`: installs the latest release over the running binary, after checking its
+  checksum and that it runs; `sram-s3 update --check` only reports whether a newer release exists.
+
 ## [2.0.0] — 2026-11-29
 
 ### Changed

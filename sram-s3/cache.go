@@ -50,8 +50,7 @@ func credCachePath(broker, target string) (string, error) {
 	return filepath.Join(dir, fmt.Sprintf("%x.json", hash)), nil
 }
 
-// readCacheFile parses a cache file; entries without target or a valid expiration
-// (unreadable, or written by CLI 0.x) are invalid.
+// readCacheFile parses a cache file; entries without target or a valid expiration are invalid.
 func readCacheFile(path string) (*cacheEntry, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {

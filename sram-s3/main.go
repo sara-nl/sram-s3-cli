@@ -32,6 +32,8 @@ func main() {
 		os.Exit(runLogout(os.Args[2:]))
 	case "status":
 		os.Exit(runStatus(os.Args[2:]))
+	case "update":
+		os.Exit(runUpdate(os.Args[2:]))
 	case "version", "-version", "--version":
 		fmt.Printf("sram-s3 %s\n", version)
 	case "help", "-h", "--help":
@@ -50,6 +52,7 @@ Usage:
   sram-s3 login [options]
   sram-s3 status [-t TARGET]
   sram-s3 logout [-b URL] [-t TARGET]
+  sram-s3 update [--check]
   sram-s3 version
   sram-s3 help
 
@@ -76,6 +79,9 @@ ready-to-paste ~/.aws/config profile.
 
 logout removes cached --credential-process credentials: all of them, or only
 those for -t TARGET. Issued credentials stay valid until they expire.
+
+update installs the latest release over this binary (--check: only report
+whether a newer release exists).
 
 Examples:
   eval "$(sram-s3 login)"

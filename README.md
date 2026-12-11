@@ -5,8 +5,7 @@ temporary S3 credentials for your project's object store: as shell variables, or
 through a profile (`credential_process`). You log in with a device code in the browser, or with
 SRAM PAM weblogin (`--pam`) where no browser is at hand.
 
-CLI 1.x needs broker 3.0.0 or later (the `/cli/v1` API). A bash script that does the same is
-included as an alternative to the binary.
+A bash script that does the same is included as an alternative to the binary.
 
 ---
 
@@ -53,6 +52,17 @@ that does both in one word. The install script adds it; otherwise add to your `~
 export PATH="$HOME/.local/bin:$PATH"
 srams3() { eval "$(sram-s3 login "$@")"; }
 ```
+
+### Update
+
+```bash
+sram-s3 update           # install the latest release over the installed binary
+sram-s3 update --check   # only say whether a newer release exists
+```
+
+`update` downloads the same file as the install script and checks its checksum. If the binary is
+in a directory you cannot write to (installed with sudo), it tells you to run
+`sudo /usr/local/bin/sram-s3 update`.
 
 ### Uninstall
 
@@ -274,6 +284,7 @@ sram-s3/              Go binary source
   picker.go           role list and choice; PIN prompt
   output.go           export lines, credential_process JSON
   cache.go            credential cache, logout, status
+  update.go           sram-s3 update
 scripts/
   sram-s3-login.sh    bash alternative to the binary
 install.sh            end-user install script
